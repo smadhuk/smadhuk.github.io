@@ -1,20 +1,16 @@
 ---
 layout: default
 ---
-<section class="intro" aria-labelledby="intro-heading">
-  <h1 id="intro-heading">Thoughts of Sid Madhuk</h1>
-</section>
-
-<section class="writing" aria-labelledby="writing-heading">
-  <div class="section-header">
-    <h2 id="writing-heading" class="section-label">Writing</h2>
-    <span class="section-count">{{ site.posts.size }} {% if site.posts.size == 1 %}post{% else %}posts{% endif %}</span>
-  </div>
+<section class="writing" aria-labelledby="notes-heading">
+  <header class="page-header">
+    <h1 id="notes-heading">Notes</h1>
+    <span class="section-count">{{ site.posts.size }} {% if site.posts.size == 1 %}note{% else %}notes{% endif %}</span>
+  </header>
 
   {% assign posts_by_year = site.posts | group_by_exp: "p", "p.date | date: '%Y'" %}
   {% for year in posts_by_year %}
   <div class="year-group">
-    <h3 class="year">{{ year.name }}</h3>
+    <h2 class="year">{{ year.name }}</h2>
     <ul class="post-list">
       {% for post in year.items %}
       {% assign words = post.content | number_of_words %}
