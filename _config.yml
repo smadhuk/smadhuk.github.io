@@ -1,0 +1,29 @@
+# ── Site settings: edit these ─────────────────────────────
+title: sid madhuk
+tagline: Notes on programming, tennis, and whatever else is on my mind.
+description: Personal site and blog of Sid Madhuk.
+author: Sid Madhuk
+url: https://smadhuk.github.io
+baseurl: ""
+
+# Links shown in the footer. Delete any you don't want.
+links:
+  - name: GitHub
+    url: https://github.com/smadhuk
+  - name: RSS
+    url: /feed.xml
+
+# ── Build settings ────────────────────────────────────────
+markdown: kramdown
+permalink: /:year/:title/
+plugins:
+  - jekyll-feed
+  - jekyll-seo-tag
+exclude:
+  - README.md
+  - Gemfile
+  - Gemfile.lock
+
+defaults:
+  - scope: { path: "", type: posts }
+    values: { layout: post }

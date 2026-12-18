@@ -1,0 +1,6 @@
+<footer class="site-footer">
+  <ul class="links">
+    {% for link in site.links %}<li><a href="{{ link.url | relative_url }}">{{ link.name }}</a></li>{% endfor %}
+  </ul>
+  <p>© {{ site.time | date: '%Y' }} {{ site.author }}</p>
+</footer>
