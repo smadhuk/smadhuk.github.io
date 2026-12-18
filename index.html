@@ -1,23 +1,43 @@
 ---
 layout: default
 ---
-<section class="intro">
-  <h1>{{ site.title }}</h1>
-  <p>{{ site.tagline }}</p>
+<section class="intro" aria-labelledby="intro-heading">
+  <h1 id="intro-heading">Thoughts of Sid Madhuk</h1>
 </section>
 
-<section>
-  <h2 class="section-label">Writing</h2>
+<section class="writing" aria-labelledby="writing-heading">
+  <div class="section-header">
+    <h2 id="writing-heading" class="section-label">Writing</h2>
+    <span class="section-count">{{ site.posts.size }} {% if site.posts.size == 1 %}post{% else %}posts{% endif %}</span>
+  </div>
+
   {% assign posts_by_year = site.posts | group_by_exp: "p", "p.date | date: '%Y'" %}
   {% for year in posts_by_year %}
-  <h3 class="year">{{ year.name }}</h3>
-  <ul class="post-list">
-    {% for post in year.items %}
-    <li>
-      <a href="{{ post.url | relative_url }}">{{ post.title }}</a>
-      <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%b %-d" }}</time>
-    </li>
-    {% endfor %}
-  </ul>
+  <div class="year-group">
+    <h3 class="year">{{ year.name }}</h3>
+    <ul class="post-list">
+      {% for post in year.items %}
+      {% assign words = post.content | number_of_words %}
+      {% assign read_time = words | divided_by: 220 | plus: 1 %}
+      <li>
+        <a class="post-item" href="{{ post.url | relative_url }}">
+          <div class="post-row">
+            <span class="post-title">{{ post.title }}</span>
+            <span class="post-meta">
+              <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%b %-d" }}</time>
+              <span class="sep" aria-hidden="true">·</span>
+              <span>{{ read_time }} min</span>
+            </span>
+          </div>
+          {% if post.description %}
+          <p class="post-desc">{{ post.description }}</p>
+          {% elsif post.excerpt %}
+          <p class="post-desc">{{ post.excerpt | strip_html | truncatewords: 24 }}</p>
+          {% endif %}
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
   {% endfor %}
 </section>
