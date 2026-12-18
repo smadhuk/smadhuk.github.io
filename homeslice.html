@@ -1,0 +1,98 @@
+---
+layout: default
+title: Status
+description: A private status page.
+permalink: /homeslice/
+sitemap: false
+---
+<meta name="robots" content="noindex">
+<style>
+  .status h1 { display: flex; align-items: center; gap: .9rem; font-size: 2.25rem; margin: 0 0 .75rem; }
+  .status h1::before { content: ""; flex: none; width: .9rem; height: .9rem; border-radius: 50%; background: var(--muted); }
+  .status[data-state="up"] h1::before { background: #2e9e5b; }
+  .status[data-state="down"] h1::before { background: #d64533; }
+  .status[data-state="locked"] h1::before { display: none; }
+  .status p { margin: 0 0 1.25rem; color: var(--muted); }
+  .status .checked { font-family: var(--sans); font-size: .875rem; }
+  .status form { display: flex; flex-wrap: wrap; gap: .6rem; }
+  .status input, .status button, .status .open {
+    font: 1rem var(--sans); padding: .7rem 1rem; border-radius: 8px; border: 1px solid var(--rule);
+  }
+  .status input { flex: 1 1 12rem; min-width: 0; background: var(--bg); color: var(--text); }
+  .status button, .status .open { background: var(--text); color: var(--bg); border-color: var(--text); text-decoration: none; cursor: pointer; }
+  .status .open { display: inline-block; margin-bottom: 1.25rem; }
+  .status [hidden] { display: none; }
+</style>
+
+<section class="status" id="status" data-state="locked" data-locked="89ysUyAaqtr13nNIRFWwZaOCChsN5K1SIq0Sf/n5s7mnw/382+ZqFEX8TSMGaWqmHdKikeFVtpiIR8bDssrNPy7bvN+k383Bbz6ggOuXue1v4eQPPYXTKmlzk3If+ZWMn5swGI86e3t4i/1snCtouKARoYGNz+6++PnZ9+Ha8oWf059NViFTVvfB01Z6XFWqU0OULFEoWThgCQl6I8r3z21Cs3OJKOZIZhDxLndPt8dI6AneVyFWwUoHxVvUZc9WPzuZQc67C0yHP7eLGduQNLNk/bPLsQi6eAb+KoBcQjcsZzonL8KAliwAXs45x4e9RjORbWrRQKO1aPdLpcuKjA==">
+  <div aria-live="polite">
+    <h1 id="headline">Private page</h1>
+    <p id="detail">Enter the passphrase to see the status.</p>
+  </div>
+  <form id="unlock">
+    <input id="pass" type="password" aria-label="Passphrase" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+    <button>Unlock</button>
+  </form>
+  <a class="open" id="open" hidden>Open the dashboard</a>
+  <p class="checked" id="checked" hidden></p>
+  <noscript><p>This page needs JavaScript.</p></noscript>
+</section>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id), box = $('status'), KEY = 'homeslice-pass';
+  const store = { get() { try { return localStorage.getItem(KEY); } catch { return null; } },
+                  set(v) { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch {} } };
+  let page = null;
+
+  async function open(pass) {
+    const raw = Uint8Array.from(atob(box.dataset.locked), c => c.charCodeAt(0));
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: raw.slice(0, 16), iterations: 600000 },
+      base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(16, 28) }, key, raw.slice(28))));
+  }
+
+  function show(state, headline, detail) {
+    box.dataset.state = state;
+    $('headline').textContent = headline;
+    $('detail').textContent = detail;
+    $('unlock').hidden = state !== 'locked';
+    $('open').hidden = state === 'locked' || state === 'down';
+    $('checked').hidden = state === 'locked';
+    $('checked').textContent = 'Checked at ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+  }
+
+  async function check() {
+    if (!page) return;
+    let status;
+    try {
+      const r = await fetch(page.status, { cache: 'no-store', signal: AbortSignal.timeout(10000) });
+      if (r.ok) status = (await r.json()).status;
+    } catch {}
+    if (status === 'up') show('up', 'Homeslice is up', 'The dashboard needs Tailscale to be on.');
+    else if (status === 'down') show('down', 'Homeslice is down', "It hasn't checked in for at least 6 minutes, so it's off or has lost internet. " + page.help);
+    else show('unknown', "Can't tell right now", "Couldn't reach the monitoring service. Check your connection; this page will keep trying.");
+  }
+
+  async function unlock(pass) {
+    show('locked', 'Private page', 'Unlocking…');
+    try { page = await open(pass); }
+    catch { store.set(null); show('locked', 'Private page', "That passphrase didn't work. Try again."); return; }
+    store.set(pass);
+    $('open').href = page.dashboard;
+    show('unknown', 'Checking…', '');
+    check();
+  }
+
+  $('unlock').addEventListener('submit', e => { e.preventDefault(); unlock($('pass').value.trim().toLowerCase()); });
+  setInterval(() => { if (!document.hidden) check(); }, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+
+  // A link ending in #passphrase unlocks in one tap. The part after # is never sent to the server.
+  const fromLink = location.hash.slice(1);
+  if (fromLink) history.replaceState(null, '', location.pathname);
+  const pass = fromLink || store.get();
+  if (pass) unlock(pass);
+})();
+</script>
